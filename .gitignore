@@ -1,0 +1,26 @@
+# 依存パッケージ
+node_modules/
+
+# ビルド成果物
+dist/
+
+# Firebase 設定（個人の認証情報 → firebase.config.example.js を参照）
+firebase.config.js
+
+# Android ビルド
+android/build/
+android/.gradle/
+android/local.properties
+android/app/build/
+android/capacitor-cordova-android-plugins/
+
+# エディタ・OS
+.DS_Store
+Thumbs.db
+*.log
+.idea/
+.vscode/
+
+# 環境変数
+.env
+.env.local

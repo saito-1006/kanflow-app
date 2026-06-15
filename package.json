@@ -1,0 +1,51 @@
+{
+  "name": "kanflow",
+  "version": "1.0.0",
+  "description": "KanFlow かんばんボード",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "node make-icon.js && electron-builder --win --x64"
+  },
+  "build": {
+    "appId": "com.kanflow.app",
+    "productName": "KanFlow",
+    "asar": false,
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "index.html",
+      "main.js",
+      "firebase.config.js"
+    ],
+    "win": {
+      "icon": "build/icon.png",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "KanFlow"
+    }
+  },
+  "devDependencies": {
+    "electron": "^34.0.0",
+    "electron-builder": "^25.0.0"
+  },
+  "dependencies": {
+    "@capacitor-firebase/authentication": "^8.3.0",
+    "@capacitor/android": "^8.4.0",
+    "@capacitor/cli": "^8.4.0",
+    "@capacitor/core": "^8.4.0"
+  }
+}
