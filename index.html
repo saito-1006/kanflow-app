@@ -944,7 +944,7 @@ body.dark .arch-group-hd{background:var(--bg)}
   </div>
   <div class="memo-ta-wrap">
     <div class="memo-hl" id="memoHL" aria-hidden="true"></div>
-    <textarea class="ta memo-ta" id="memoText" spellcheck="false" placeholder="思いついたことをどんどん書いてね…&#10;&#10;! 高優先度タスク&#10;!! 緊急タスク @明日&#10;資料の修正 @金 #開発&#10;  ↳ インデントでサブタスクになるよ&#10;※ この行はただのメモ。登録しても残るよ"></textarea>
+    <textarea class="ta memo-ta" id="memoText" spellcheck="false" placeholder="思いついたことをどんどん書いてね&#10;1行書いて登録すれば、1枚のカードになるよ"></textarea>
   </div>
   <div class="memo-syntax-hint">
     <span class="memo-sh-item" title="! = 高 / !! = 緊急 / !中 / !低">! 高 · !! 緊急</span>
@@ -1415,7 +1415,15 @@ function addDays(d){const dt=new Date();dt.setDate(dt.getDate()+d);return dt.toI
 function isDoneCol(col){return DONE_NAMES.some(n=>col.name.includes(n))}
 
 function defaultData(){
-  return{title:'マイプロジェクト',theme:'light',compact:false,favicon:'✿',quickMemo:'',customLabels:[],archive:[],cols:[
+  return{title:'マイプロジェクト',theme:'light',compact:false,favicon:'✿',
+quickMemo:`※ ようこそ！ここはメモ帳。下の行みたいにタスクを書いて
+※ 「一括登録」を押すと、そのままカードになるよ
+はじめてのタスク
+2行目も、そのまま2枚目のカードになる
+※ ちなみに ※ で始まる行は登録されないメモ（この行みたいに！）
+※ 慣れてきたら…こんな書き方で優先度や期限も付くよ↓
+買い物 ! @明日`,
+customLabels:[],archive:[],cols:[
     {id:'c1',name:'📋 バックログ',color:'#f472b6',dot:'#db2777',cards:[
       {id:uid(),title:'新しいランディングページのデザイン',desc:'ワイヤーフレームとモックアップを作成する。',pri:'high',labels:['design'],due:'',done:false,ts:Date.now()-864e5*3,tasks:[{id:uid(),text:'競合サイトを調査',done:true},{id:uid(),text:'ワイヤーフレーム作成',done:false},{id:uid(),text:'デザインレビュー',done:false}]},
       {id:uid(),title:'CI/CDパイプラインの構築',desc:'ビルド・テスト・デプロイを自動化する。',pri:'medium',labels:['dev'],due:'',done:false,ts:Date.now()-864e5*2,tasks:[]},
@@ -1768,7 +1776,7 @@ function mkCol(col){
     </div>
     <div class="cards" id="cards-${col.id}" data-cid="${col.id}"></div>
     <div class="inline-add-wrap" id="ia-${col.id}">
-      <textarea class="ia-input" id="ia-inp-${col.id}" placeholder="タスク名 ! @明日 #ラベル … Enter で追加" rows="2"></textarea>
+      <textarea class="ia-input" id="ia-inp-${col.id}" placeholder="タスク名を入力… Enter で追加" rows="2"></textarea>
       <div class="ia-chips" id="ia-chips-${col.id}"></div>
       <div class="ia-btns">
         <button class="btn btn-primary" data-a="ia-save" data-cid="${col.id}" style="padding:5px 11px;font-size:12px">追加</button>
