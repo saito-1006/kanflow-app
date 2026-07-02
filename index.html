@@ -3306,6 +3306,10 @@ try{
     }else{if(fbUnsub){fbUnsub();fbUnsub=null;}}
   });
 }catch(e){console.warn('Firebase:',e);}
+// Firebase未設定＝ローカルモード：クラウド系UIを隠す（機能はすべてローカルで動く）
+if(!FBCFG.apiKey){
+  ['loginBtn','syncInd','mob-login'].forEach(id=>{const el=document.getElementById(id);if(el)el.style.display='none'});
+}
 window._kfFbPush=pushCloudDebounced;
 window._kfFbSwitch=function(){if(fbUnsub){fbUnsub();fbUnsub=null;}if(fbUser)setTimeout(loadCloud,50);};
 window._fetchCalendarEvents=fetchCalendarEvents;

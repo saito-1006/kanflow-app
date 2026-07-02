@@ -45,7 +45,22 @@ Electron + Capacitor 製。頭の中のごちゃごちゃをメモに書き殴�
 - Google アカウントでログイン（Firebase Auth）、Firestore リアルタイム同期
 - Google カレンダー連携、ライト/ダークテーマ
 
-## セットアップ
+## 🚀 はじめる（設定不要・30秒）
+
+```bash
+git clone https://github.com/saito-1006/kanflow-app.git
+cd kanflow-app
+npm install
+npm start
+```
+
+**これだけで全機能が使えます。** データはすべてこのPCのローカルに保存され、アカウント登録もクラウド設定も不要です（自動バックアップも毎日ローカルに取られます）。
+
+---
+
+## ☁️ クラウド同期したい人だけ（任意）
+
+複数PCでの同期や Google カレンダー連携を使いたい場合のみ、以下の設定をしてください。**やらなくてもアプリはフルに使えます。**
 
 ### 1. Firebase プロジェクトの作成
 
@@ -100,13 +115,6 @@ service cloud.firestore {
 2. **API とサービス** → **ライブラリ** → **Google Calendar API** を有効化
 3. **OAuth 同意画面** でスコープ `https://www.googleapis.com/auth/calendar.readonly` を追加
 
-### 5. アプリの起動
-
-```bash
-npm install
-npm start
-```
-
 ## ビルド
 
 ```bash
@@ -115,7 +123,7 @@ npm run build
 
 `dist/` フォルダに Windows 向けインストーラーが生成されます。
 
-> ビルド前に `firebase.config.js` が存在することを確認してください。
+> Firebase を使わない場合は、ビルド前に空の設定ファイルを作ってください：`echo // local only > firebase.config.js`
 
 ## ライセンス
 
