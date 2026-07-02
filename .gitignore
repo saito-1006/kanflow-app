@@ -24,3 +24,7 @@ Thumbs.db
 # 環境変数
 .env
 .env.local
+
+# 個人用素材・旧バージョンのバックアップ
+chuna_cursor/
+KanFlow*.html

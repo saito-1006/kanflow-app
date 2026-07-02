@@ -1,4 +1,5 @@
-// 256x256のシンプルなPNGアイコンを生成（依存ゼロ）
+// KanFlow アイコン生成（依存ゼロ・RGBA PNG）
+// デザイン: インディゴグラデーション背景 + 3列かんばんカード
 const zlib = require('zlib')
 const fs = require('fs')
 
@@ -20,57 +21,129 @@ function crc32(buf) {
 function pngChunk(type, data) {
   const t = Buffer.from(type, 'ascii')
   const len = Buffer.alloc(4); len.writeUInt32BE(data.length)
-  const crcInput = Buffer.concat([t, data])
-  const crc = Buffer.alloc(4); crc.writeUInt32BE(crc32(crcInput))
+  const crc = Buffer.alloc(4); crc.writeUInt32BE(crc32(Buffer.concat([t, data])))
   return Buffer.concat([len, t, data, crc])
 }
 
-function makePNG(size) {
-  const sig = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])
+// Signed distance field for rounded rect (negative = inside)
+function sdf(px, py, cx, cy, hw, hh, r) {
+  const qx = Math.abs(px - cx) - hw + r
+  const qy = Math.abs(py - cy) - hh + r
+  return Math.sqrt(Math.max(qx, 0) ** 2 + Math.max(qy, 0) ** 2) + Math.min(Math.max(qx, qy), 0) - r
+}
 
-  // IHDR
-  const ihdr = Buffer.alloc(13)
-  ihdr.writeUInt32BE(size, 0)
-  ihdr.writeUInt32BE(size, 4)
-  ihdr[8] = 8   // bit depth
-  ihdr[9] = 2   // color type RGB
-  ihdr[10] = 0; ihdr[11] = 0; ihdr[12] = 0
+function lerp(a, b, t) { return a + (b - a) * t }
+function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)) }
+function aa(sd) { return clamp(0.5 - sd, 0, 1) }  // 1px anti-alias
 
-  // ピクセルデータ（パープルグラデーション背景 + 中央に明るい丸）
+function makePNG(S) {
+  const P = n => Math.round(n * S / 256)
+
+  // Gradient: indigo-800 → indigo-500
+  const c1 = [55, 48, 163]
+  const c2 = [79, 70, 229]
+
+  // Icon rounded rect
+  const bgR = P(44)
+
+  // 3 columns layout
+  const colH = P(162)
+  const colW = P(56)
+  const colGap = P(13)
+  const colR = P(10)
+  const totalW = colW * 3 + colGap * 2
+  const colStartX = Math.round((S - totalW) / 2)
+  const colY = Math.round((S - colH) / 2) + P(4)
+  const colXs = [
+    colStartX,
+    colStartX + colW + colGap,
+    colStartX + colW * 2 + colGap * 2,
+  ]
+
+  // Column header strip
+  const hdrH = P(20)
+
+  // Cards
+  const cPad  = P(7)
+  const cardW = colW - cPad * 2
+  const cardH = P(28)
+  const cardGap = P(8)
+  const cardR = P(5)
+  const cardTopY = colY + hdrH + P(8)
+
+  const cardsPerCol = [3, 2, 1]
+  const cardOpacity = [0.90, 0.78, 0.60]
+
   const raw = []
-  const cx = size / 2, cy = size / 2, r = size * 0.35
-  for (let y = 0; y < size; y++) {
-    raw.push(0) // filter byte
-    for (let x = 0; x < size; x++) {
-      const dx = x - cx, dy = y - cy
-      const dist = Math.sqrt(dx * dx + dy * dy)
-      // 背景：パープル→ピンクグラデーション
-      const t = (x + y) / (size * 2)
-      let rr = Math.round(167 + t * 50)
-      let gg = Math.round(139 - t * 60)
-      let bb = Math.round(250 - t * 10)
-      // 中央の明るい円
-      if (dist < r) {
-        const blend = 1 - dist / r
-        rr = Math.round(rr * (1 - blend * 0.3) + 255 * blend * 0.3)
-        gg = Math.round(gg * (1 - blend * 0.3) + 255 * blend * 0.3)
-        bb = Math.round(bb * (1 - blend * 0.1) + 255 * blend * 0.1)
+
+  for (let y = 0; y < S; y++) {
+    raw.push(0)
+    for (let x = 0; x < S; x++) {
+      // Outer rounded rect SDF
+      const bgSd = sdf(x + 0.5, y + 0.5, S / 2, S / 2, S / 2, S / 2, bgR)
+      if (bgSd > 1) { raw.push(0, 0, 0, 0); continue }
+
+      const bgAlpha = aa(bgSd)
+
+      // Background gradient (diagonal)
+      const t = (x + y) / (S * 2)
+      let R = lerp(c1[0], c2[0], t)
+      let G = lerp(c1[1], c2[1], t)
+      let B = lerp(c1[2], c2[2], t)
+
+      // Subtle top highlight
+      const topFade = clamp((S * 0.55 - y) / (S * 0.55), 0, 1)
+      R = lerp(R, 255, topFade * 0.12)
+      G = lerp(G, 255, topFade * 0.10)
+      B = lerp(B, 255, topFade * 0.08)
+
+      // Draw 3 columns
+      for (let ci = 0; ci < 3; ci++) {
+        const cx = colXs[ci]
+
+        // Column background
+        const colSd = sdf(x + 0.5, y + 0.5, cx + colW / 2, colY + colH / 2, colW / 2, colH / 2, colR)
+        if (colSd < 1) {
+          const a = aa(colSd) * 0.18
+          R = lerp(R, 255, a); G = lerp(G, 255, a); B = lerp(B, 255, a)
+        }
+
+        // Column header strip
+        const hdrSd = sdf(x + 0.5, y + 0.5, cx + colW / 2, colY + hdrH / 2, colW / 2, hdrH / 2, colR)
+        if (hdrSd < 1) {
+          const a = aa(hdrSd) * 0.18
+          R = lerp(R, 255, a); G = lerp(G, 255, a); B = lerp(B, 255, a)
+        }
+
+        // Cards
+        const n = cardsPerCol[ci]
+        const op = cardOpacity[ci]
+        for (let k = 0; k < n; k++) {
+          const cardX = cx + cPad
+          const cardYk = cardTopY + k * (cardH + cardGap)
+          const cSd = sdf(x + 0.5, y + 0.5, cardX + cardW / 2, cardYk + cardH / 2, cardW / 2, cardH / 2, cardR)
+          if (cSd < 1) {
+            const a = aa(cSd) * op
+            R = lerp(R, 255, a); G = lerp(G, 255, a); B = lerp(B, 255, a)
+          }
+        }
       }
-      raw.push(Math.min(255, rr), Math.min(255, gg), Math.min(255, bb))
+
+      const pixA = Math.round(bgAlpha * 255)
+      raw.push(clamp(Math.round(R), 0, 255), clamp(Math.round(G), 0, 255), clamp(Math.round(B), 0, 255), pixA)
     }
   }
 
-  const rawBuf = Buffer.from(raw)
-  const idat = zlib.deflateSync(rawBuf, { level: 6 })
-  const iend = Buffer.alloc(0)
+  const sig = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])
+  const ihdr = Buffer.alloc(13)
+  ihdr.writeUInt32BE(S, 0); ihdr.writeUInt32BE(S, 4)
+  ihdr[8] = 8; ihdr[9] = 6  // RGBA
 
-  return Buffer.concat([
-    sig,
-    pngChunk('IHDR', ihdr),
-    pngChunk('IDAT', idat),
-    pngChunk('IEND', iend),
-  ])
+  const idat = zlib.deflateSync(Buffer.from(raw), { level: 6 })
+
+  return Buffer.concat([sig, pngChunk('IHDR', ihdr), pngChunk('IDAT', idat), pngChunk('IEND', Buffer.alloc(0))])
 }
 
-fs.writeFileSync('build/icon.png', makePNG(256))
-console.log('icon.png を作成しました')
+if (!fs.existsSync('build')) fs.mkdirSync('build')
+fs.writeFileSync('build/icon.png', makePNG(512))
+console.log('✓ build/icon.png を生成しました (512×512)')

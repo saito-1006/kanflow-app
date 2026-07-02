@@ -16,7 +16,9 @@
     },
     "files": [
       "index.html",
+      "memo.html",
       "main.js",
+      "preload.js",
       "firebase.config.js"
     ],
     "win": {

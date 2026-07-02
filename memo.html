@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>KanFlow クイックメモ</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{background:transparent;height:100%;overflow:hidden}
+body{font-family:'Segoe UI','Hiragino Sans','Noto Sans JP',sans-serif;display:flex;align-items:stretch}
+.cap{flex:1;display:flex;flex-direction:column;gap:10px;margin:8px;padding:14px 16px;border-radius:18px;background:linear-gradient(160deg,#f5f3ff,#eef2ff 60%,#fdf4ff);border:1.5px solid rgba(139,92,246,.35);box-shadow:0 12px 40px rgba(99,102,241,.35)}
+.cap-head{display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:800;color:#4f46e5;-webkit-app-region:drag;user-select:none}
+.cap-hint{font-size:10px;font-weight:600;color:#94a3b8}
+textarea{flex:1;resize:none;border:1.5px solid rgba(139,92,246,.25);border-radius:12px;background:rgba(255,255,255,.85);padding:9px 12px;font-family:inherit;font-size:13px;line-height:1.8;color:#1e293b;outline:none;transition:all .18s}
+textarea:focus{border-color:#a78bfa;background:#fff;box-shadow:0 0 0 3px rgba(139,92,246,.15)}
+textarea::placeholder{color:#a5b4fc}
+.cap-foot{display:flex;gap:8px;-webkit-app-region:no-drag}
+button{flex:1;border:none;border-radius:11px;padding:9px 0;font-family:inherit;font-size:12.5px;font-weight:700;cursor:pointer;transition:all .15s}
+#toMemo{background:rgba(139,92,246,.12);color:#7c3aed}
+#toMemo:hover{background:rgba(139,92,246,.2)}
+#toBoard{background:linear-gradient(135deg,#4f46e5,#8b5cf6);color:#fff;box-shadow:0 4px 14px rgba(99,102,241,.4)}
+#toBoard:hover{transform:translateY(-1px);box-shadow:0 6px 18px rgba(99,102,241,.5)}
+button:active{transform:scale(.96)}
+.sent{position:absolute;inset:0;display:none;align-items:center;justify-content:center;font-size:28px;pointer-events:none}
+/* KanFlow本体のテーマ(S.theme)準拠 */
+body.dark .cap{background:linear-gradient(160deg,#1e1b4b,#0f172a 60%,#2e1065);border-color:rgba(167,139,250,.4)}
+body.dark .cap-head{color:#a5b4fc}
+body.dark textarea{background:rgba(255,255,255,.06);color:#f1f5f9;border-color:rgba(167,139,250,.3)}
+body.dark textarea:focus{background:rgba(255,255,255,.1)}
+body.dark #toMemo{background:rgba(167,139,250,.15);color:#c4b5fd}
+</style>
+</head>
+<body>
+<div class="cap">
+  <div class="cap-head"><span>📝 クイックメモ</span><span class="cap-hint">Ctrl+Enter ボードへ · Esc 閉じる</span></div>
+  <textarea id="t" autofocus placeholder="!! 緊急 @明日 #ラベル の記法もそのまま使えるよ&#10;※ で始めるとメモとして残る"></textarea>
+  <div class="cap-foot">
+    <button id="toMemo">📝 メモへ追記</button>
+    <button id="toBoard">📥 ボードへ登録</button>
+  </div>
+</div>
+<script>
+const t=document.getElementById('t');
+function push(register){
+  const text=t.value.trim();if(!text)return;
+  let q=[];try{q=JSON.parse(localStorage.getItem('kf9_capture')||'[]')}catch(e){}
+  q.push({text,register,ts:Date.now()});
+  localStorage.setItem('kf9_capture',JSON.stringify(q));
+  t.value='';
+  window.electronAPI&&window.electronAPI.hideMemoWin&&window.electronAPI.hideMemoWin();
+}
+document.getElementById('toMemo').addEventListener('click',()=>push(false));
+document.getElementById('toBoard').addEventListener('click',()=>push(true));
+t.addEventListener('keydown',e=>{
+  if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();push(true)}
+  if(e.key==='Escape'){window.electronAPI&&window.electronAPI.hideMemoWin&&window.electronAPI.hideMemoWin()}
+});
+/* KanFlow本体のテーマを読む（同一オリジンのlocalStorage） */
+function applyKfTheme(){
+  try{
+    const meta=JSON.parse(localStorage.getItem('kf9_bm')||'{}');
+    const s=JSON.parse(localStorage.getItem(meta.active||'kf9')||'{}');
+    document.body.classList.toggle('dark',s.theme==='dark');
+  }catch(e){}
+}
+function focusTa(){t.focus();t.setSelectionRange(t.value.length,t.value.length)}
+applyKfTheme();
+window.addEventListener('focus',()=>{applyKfTheme();setTimeout(focusTa,30)});
+window.electronAPI&&window.electronAPI.onMemoShown&&window.electronAPI.onMemoShown(()=>{
+  applyKfTheme();
+  setTimeout(focusTa,50);
+});
+</script>
+</body>
+</html>
